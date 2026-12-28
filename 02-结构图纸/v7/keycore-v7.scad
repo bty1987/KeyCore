@@ -67,6 +67,10 @@ module ring_lower() translate([0,0,z_pcb_top]) ring(gap_pcb);
 module ring_upper() translate([0,0,z_scr_top]) ring(gap_screen - foam);          // 上面再贴 foam 厚的泡棉
 
 // ---------- 底壳 ----------
+// 驱动板: 底板上一组长槽, M3 螺丝或扎带可在槽里滑动, 适配任意孔距。[x起, x止, y]
+drv_slots = [for (y = [112, 122, 132, 152, 162, 172]) [30, 106, y]];
+// 屏幕排线: 四面内壁各有一段加深 4 的通道, 排线从哪边出都能绕过 PCB。[x, y, 宽, 深]
+cable_ch = [[210, 192.9, 75, 4.1], [210, -5, 75, 4.1], [-5, 110, 4.1, 70], [300.9, 110, 4.1, 70]];
 module shell() difference() {
   union() {
     difference() {
@@ -80,6 +84,8 @@ module shell() difference() {
   }
   for (s = screws) translate([s[0]-pcb_ox, s[1]-pcb_oy, -14]) cylinder(d=2.5, h=15, $fn=24);
   translate([usb_x-8, pcb_d, z_pcb_bot-1.65-5]) cube([16, 20, 10]);              // USB-C
+  for (s = drv_slots) hull() for (x = [s[0], s[1]]) translate([x, s[2], z_out-1]) cylinder(d=3.3, h=base_t+2, $fn=24);
+  for (c = cable_ch) translate([c[0], c[1], z_in]) cube([c[2], c[3], -z_in - 1.5]);
   translate([40, pcb_d, z_in+1]) cube([70, 20, 8]);                               // HDMI / 屏供电
   for (y = [50, 95, 140]) translate([60, y, z_out-1]) cube([180, 4, base_t+2]);   // 散热
 }
@@ -135,3 +141,30 @@ if (part == "hit_screen") intersection() { translate([0,0,0]) scale([1,1,1]) scr
 if (part == "hit_pcb")    intersection() { pcb(); union() { shell(); translate([0,0,0.01]) ring_lower(); } }
 if (part == "hit_shell")  intersection() { shell(); union() { translate([0,0,0.01]) plate(); ring_lower(); ring_upper(); } }
 if (part == "hit_ring")   intersection() { union() { translate([0,0,0.01]) ring_upper(); translate([0,0,-0.01]) ring_lower(); } union() { plate(); screen(); } }
+// 二维加工图
+if (part == "plate_through") projection(cut=true) translate([0,0,-plate_t+1]) plate();
+if (part == "plate_slots") for (r = ribs) translate([r[0], r[1]]) rotate(r[2] ? 90 : 0) hull() for (s=[-1,1]) translate([0, s*(slot_l-slot_w)/2]) circle(d=slot_w, $fn=24);
+if (part == "ring_lower_2d") projection() ring(1);
+if (part == "ring_upper_2d") projection() ring(1);
+
+// ---------- 外壳分两半打印 (床面不足 320 时), x=128 处切开, 4 根 Ø3 定位销 + 内侧加强板 ----------
+split_x = 128;
+module pins() for (y = [wall/2 - pcb_oy, plate_d - wall/2 - pcb_oy], z = [z_out + 7, -8]) translate([split_x - 10, y, z]) rotate([0, 90, 0]) cylinder(d=3.1, h=20, $fn=24);
+module half(s) difference() { intersection() { shell(); translate([s < 0 ? split_x - 400 : split_x, -100, -60]) cube([400, 400, 100]); } pins(); }
+if (part == "shell_left") translate([0, 0, -z_out]) half(-1);
+if (part == "shell_right") translate([0, 0, -z_out]) half(1);
+if (part == "shell_strap") cube([34, plate_d - 2*wall - 2, 2]);
+// ---------- 第 2 关小样: 2 排 7 键, 与 07-PCB/小样 配套 ----------
+mini_w = 108; mini_d = 66; mini_keys = [[-1.5,.5,1],[-.5,.5,1],[.5,.5,1],[1.5,.5,1],[-1.5,-.5,1],[-.5,-.5,1],[1,-.5,2]];
+mini_ribs = [[-2,.5],[-1,.5],[0,.5],[1,.5],[2,.5],[-2,-.5],[-1,-.5],[0,-.5],[2,-.5]];
+mini_screw = [for (x=[-1,1], y=[-1,1]) [x*(mini_w/2 - 5), y*(mini_d/2 - 5)]];
+module mini_2d() difference() { offset(3, $fn=32) offset(delta=-3) square([mini_w, mini_d], center=true); for (s = mini_screw) translate(s) circle(d=3.2, $fn=24); }
+module mini_slots() for (r = mini_ribs) translate([r[0]*pitch, r[1]*pitch]) hull() for (s=[-1,1]) translate([0, s*(slot_l-slot_w)/2]) circle(d=slot_w, $fn=24);
+module mini_plate() difference() { linear_extrude(plate_t) mini_2d(); for (k = mini_keys) translate([k[0]*pitch, k[1]*pitch, 0]) key_hole(k[2]); translate([0,0,-1]) linear_extrude(1 + rib_z + rib_mag_d/2 + .05) mini_slots(); }
+module mini_frame_2d() difference() { mini_2d(); square([4*pitch + 8, 2*pitch + 8], center=true); }
+if (part == "mini_plate") mini_plate();
+if (part == "mini_through") projection(cut=true) translate([0,0,-plate_t+1]) mini_plate();
+if (part == "mini_slots") mini_slots();
+if (part == "mini_spacer_up") linear_extrude(gap_screen) mini_frame_2d();
+if (part == "mini_spacer_low") linear_extrude(gap_pcb) mini_frame_2d();
+if (part == "mini_screen") mini_2d();

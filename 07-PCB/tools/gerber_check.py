@@ -28,8 +28,7 @@ def parse_layer(path):
     text = open(path, encoding='utf-8', errors='replace').read()
     if '%MOMM*%' not in text or '%FSLAX45Y45*%' not in text:
         die(f'{path} 的单位或坐标格式不是预期的 MM / 4.5')
-    if '%LPC*%' in text:
-        die(f'{path} 含反极性图层，脚本不支持')
+    clear = False                      # %LPC*% 之后的闪绘是从已有铺铜区里挖掉的
     for l in text.split('\n'):
         l = l.strip()
         m = re.match(r'%ADD(\d+)([A-Za-z]\w*),([\d.X]+)\*%', l)
@@ -39,6 +38,8 @@ def parse_layer(path):
                 die(f'{path} 使用了不支持的光圈 {m[2]}')
             ap[int(m[1])] = (v[0] / 2, (v[1] if m[2] != 'C' and len(v) > 1 else v[0]) / 2, m[2] == 'R')
             continue
+        if l in ('%LPC*%', '%LPD*%'):
+            clear = l == '%LPC*%'; continue
         if not l or l[0] == '%' or l.startswith('G04'):
             continue
         if l.startswith('G36'):
@@ -68,7 +69,10 @@ def parse_layer(path):
             if mode == 2 and a1 >= a0 - 1e-9: a1 -= 2 * math.pi
             pts = [(cx + r * math.cos(a0 + (a1 - a0) * k / 24), cy + r * math.sin(a0 + (a1 - a0) * k / 24))
                    for k in range(1, 24)] + pts
-        if region is not None:
+        if clear and op != 2:
+            if op != 3 or region is not None: die(f'{path} 反极性里只支持闪绘')
+            for q in regions: q.cut.append((nx, ny, *ap[cur]))
+        elif region is not None:
             if op == 2: region.append([])
             region[-1].extend(pts)
         elif op == 1:
@@ -83,7 +87,7 @@ def parse_layer(path):
 class Region:
     """铺铜区；边按 y 分桶，奇偶规则判断点是否在铜内"""
     def __init__(self, contours):
-        self.b = defaultdict(list)
+        self.b, self.cut = defaultdict(list), []
         for poly in contours:
             for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1]):
                 if y1 != y2:
@@ -91,6 +95,7 @@ class Region:
                         self.b[k].append((x1, y1, x2, y2))
 
     def has(self, px, py):
+        if any(abs(px - f[0]) < f[2] and abs(py - f[1]) < f[3] and (f[4] or d_seg_pad((px, py, px, py), f) <= 0) for f in self.cut): return False
         c = False
         for x1, y1, x2, y2 in self.b.get(math.floor(py), ()):
             if (y1 > py) != (y2 > py) and px < (x2 - x1) * (py - y1) / (y2 - y1) + x1:

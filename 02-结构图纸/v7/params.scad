@@ -36,7 +36,7 @@ pcb_t = 1.6;
 wall = 8.0;
 base_t = 3.0;
 bay_h = 12.0;
-foam = 0.5;
+foam = 1.0;
 ring_w = 3.0;
 pcb_ox = 9.0; pcb_oy = 9.0;
 // [x, y, 键宽u, 极性(1=N朝外), 磁铁孔高, 磁铁对数x2]

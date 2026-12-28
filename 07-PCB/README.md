@@ -1,5 +1,7 @@
 # 07-PCB · PCB 工作目录
 
+> **现行 PCB 是 `v7/`**，以下为旧版 3c/5c 记录。
+
 流程：立创EDA 专业版 + easyeda-agent CLI + FreeRouting。
 
 ## 现状

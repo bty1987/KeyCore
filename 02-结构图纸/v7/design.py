@@ -21,14 +21,13 @@ P = dict(
     active_w=293.7, active_d=165.2, active_front=3.3, gap_pcb=1.6, hall_h=1.1,
     pcb_w=300.0, pcb_d=192.0, pcb_t=1.6,
     # 外壳
-    wall=8.0, base_t=3.0, bay_h=12.0, foam=0.5, ring_w=3.0,
+    wall=8.0, base_t=3.0, bay_h=12.0, foam=1.0, ring_w=3.0,
 )
 BR = 1.43           # N52 剩磁 T
 RHO = 1.18e-3       # 键帽密度 g/mm3
 HALL_MV_PER_MT = (9.0, 14.0)   # 3.3V 下灵敏度估计区间, 待实测
 HALL_DEPTH = 0.3    # 感应点在霍尔顶面以下
 HALL_IN = 3.0       # 偏置霍尔: 在侧磁内侧的距离
-FREE_CH = ['U102.2', 'U102.4', 'U104.2', 'U104.4', 'U106.2']   # 5c 多路开关空脚
 
 
 def disc(R, n=5):
@@ -117,16 +116,14 @@ def cap_charges(k, press=0.0):
 
 
 def halls():
-    out, extra = [], 0
+    out = []
     for k in KEYS:
         o = mag_x(k['wu']) - HALL_IN
         if k['wu'] == 1: xs = [('', 0)]
         elif k['wu'] < 2: xs = [('', -o)]
         else: xs = [('', -o), ('B', o)]
         for suf, dx in xs:
-            ch = ''
-            if suf: ch = FREE_CH[extra]; extra += 1
-            out.append(dict(name=f"H{k['id']:02d}{suf}", key=k, x=k['x'] + dx, y=k['y'], ch=ch))
+            out.append(dict(name=f"H{k['id']:02d}{suf}", key=k, x=k['x'] + dx, y=k['y']))
     return out
 
 
@@ -241,9 +238,9 @@ def emit():
     f.write('screws = ' + str([list(s) for s in SCREWS]) + ';\nmounts = ' + str([list(s) for s in MOUNTS]) + ';\n')
     f.close()
     with open(os.path.join(HERE, 'hall-positions-v7.csv'), 'w', encoding='utf-8') as f:
-        f.write('hall,key_no,key_wu,x_mm,eda_y_mm,signal_sign,new_mux_pin\n')
+        f.write('hall,key_no,key_wu,x_mm,eda_y_mm,signal_sign\n')
         for h in HALLS:
-            f.write(f"{h['name']},{h['key']['id']},{h['key']['wu']},{h['x']:.3f},{h['y'] - P['pcb_d']:.3f},{h['key']['pol']:+d},{h['ch']}\n")
+            f.write(f"{h['name']},{h['key']['id']},{h['key']['wu']},{h['x']:.3f},{h['y'] - P['pcb_d']:.3f},{h['key']['pol']:+d}\n")
 
 
 if __name__ == '__main__':
