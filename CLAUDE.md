@@ -12,7 +12,10 @@ pio run -e bringup                                             # 仅编译：收
 pio run -t upload -e bringup && pio run -t monitor -e bringup  # 烧录 + 串口 115200
 pio run -e p0-single-key                                       # 单路霍尔读数（GPIO4），单键台架在用
 
-# 结构（仓库根目录执行；openscad 不在 PATH）
+# 现行结构设计 v7（仓库根目录执行）：参数验算 + 四层干涉检查，退出码 0 为通过
+python3 02-结构图纸/v7/verify.py
+
+# 旧版结构（仅供查阅；openscad 不在 PATH）
 /Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD -o <输出>.stl 02-结构图纸/thickplate-v6.scad
 /Applications/OpenSCAD.app/Contents/MacOS/OpenSCAD -D 'part="cap"' -o <输出>.stl 02-结构图纸/jig-single-key.scad  # 台架件：cap/frame/base/shims
 python3 02-结构图纸/gen-v6.py    # 从 thickplate-v4.scad 读孔位，直接覆盖 thickplate-v6.scad
@@ -52,7 +55,14 @@ easyeda health
 - scad 厚板帧：`y_scad = 192 + EDA_y_mm`，y 向上，EDA 的 y 为负值。
 - `总装设计说明` 用左上角原点、y 向下。引用坐标前先确认所在帧。
 
-## 版本现状
+## 现行设计：v7
+
+`02-结构图纸/v7/` 是四层结构的现行设计，流程、关卡判据见其 `README.md`。尺寸只在 `design.py` 里改，`params.scad` 和 `hall-positions-v7.csv` 由它生成；改完必须跑 `verify.py`。键位取自 `thickplate-v4.scad`。
+
+- 与下文旧版不同处：行程 2.8、帽磁 Ø4×3、屏到 PCB 1.6、外形 318×210、72 颗霍尔（≥2u 的 5 个宽键各两颗）。
+- 当前在第 1 关（台架）。**v7 还没有 PCB 工程**，改动清单在 README 第 3 关。
+
+## 版本现状（v7 之前）
 
 - **已到货的实物是 v43b-3c，这一版已失败，不值得飞线抢救。** 从 `07-PCB/output/gerber_3c/` 的 Gerber 复核出三处开路：GND（116 个）和 3V3（94 个）贴片焊盘没有接到内层平面，文档所称的缝合孔不在 Gerber 里；ADC 脚的 `Z_F` 没有连到多路开关输出 `Z_COM`；K53 悬空。当时 DRC 报过 GND 未连接，被误判为"引擎幽灵"。
 - **v43b-5c 是下单之后才封板的工程**（`07-PCB/output/final/ProPrj_KeyCore-v43b-5c_2026-10-17.epro2`），工程数据里上述三处已补，GND/3V3 贴片焊盘均已接走线或过孔。仍有两类同层重叠待在 EDA 里核对：顶层 y≈-14.6 的 3V3 横线（x 8~95.5）与 EN_1~EN_7 的线段，以及 USB_DP/USB_DN 各线段（3 处）。尚未导出 Gerber 复核，**不能直接下单**。
