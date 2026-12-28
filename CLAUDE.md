@@ -55,7 +55,7 @@ easyeda health
 ## 版本现状
 
 - **已到货的实物是 v43b-3c，这一版已失败，不值得飞线抢救。** 从 `07-PCB/output/gerber_3c/` 的 Gerber 复核出三处开路：GND（116 个）和 3V3（94 个）贴片焊盘没有接到内层平面，文档所称的缝合孔不在 Gerber 里；ADC 脚的 `Z_F` 没有连到多路开关输出 `Z_COM`；K53 悬空。当时 DRC 报过 GND 未连接，被误判为"引擎幽灵"。
-- **v43b-5c 是下单之后才封板的工程**（`07-PCB/output/final/ProPrj_KeyCore-v43b-5c_2026-10-17.epro2`），工程数据里上述三处已补，但文件中残留 57 段与 EN/USB/GND 重叠的旧 3V3 线（画布图上看不到）。尚未导出 Gerber 复核，**不能直接下单**。
+- **v43b-5c 是下单之后才封板的工程**（`07-PCB/output/final/ProPrj_KeyCore-v43b-5c_2026-10-17.epro2`），工程数据里上述三处已补，GND/3V3 贴片焊盘均已接走线或过孔。仍有两类同层重叠待在 EDA 里核对：顶层 y≈-14.6 的 3V3 横线（x 8~95.5）与 EN_1~EN_7 的线段，以及 USB_DP/USB_DN 各线段（3 处）。尚未导出 Gerber 复核，**不能直接下单**。
 - 厚板最新为 `thickplate-v6.scad`（底面 73 个磁铁盲槽），但**现有模型有错，不能直接拿去 CNC**：`through_hole` 把键宽也用在了 y 向（v4 用的是固定的 `hole_sq`），宽键孔变成大方孔；`mag_pockets` 重复偏移了半个槽宽；槽宽 2.2mm 大于 1u 键孔间 1.4mm 的隔墙。`gen-v6.py` 的模板有同样的问题，要一起改。`02-结构图纸/README.md` 和 `厚板订购图-V6-打穿版` 仍描述 v4 磁道方案，两处的"V6"不是同一个东西。
 - `chassis-v3.2.scad` 仍是旧外形尺寸，待按 300×192 重做。
 - `01-方案/`、`99-归档/` 是历史存档，不作为现行依据。
@@ -85,7 +85,7 @@ P0 的 +1023mV 是**空气中直测**，没有屏幕和亚克力，隔屏信号�
 - 导出的 DSN 要先删掉 GND/3V3 网络再交给 FreeRouting，否则会死锁；电源由内层平面承担。
 - SES 只能导入净板，混入已有走线会产生大量重复过孔和短路。
 - 导入后固定顺序：`pcb save` → `doc reload` → `pcb pour-rebuild` → `pcb drc`。
-- 连接类 DRC 数字会随 reload 波动，但**不能因此忽略未连接报告**，3c 就是这样失败的。下单前必须对最终导出的 Gerber 和钻孔文件独立检查开路与短路，重点看 GND/3V3 焊盘是否有过孔。
+- 连接类 DRC 数字会随 reload 波动，但**不能因此忽略未连接报告**，3c 就是这样失败的。下单前必须对最终导出的 Gerber 运行 `python3 07-PCB/tools/gerber_check.py <Gerber 目录>`，结论须为通过，且逐个确认它列出的单引脚网络（3c 的 ADC 漏接就体现在这里）。
 - EDA 重连后窗口 ID 会变，用 `--project` 定位比写死 `--window` 稳。
 
-`07-PCB/tools/` 只留从 EDA 工程文件（`.epro2` 解压出的 `.epru`）提取铜皮并本地检查的脚本，默认读写 `/tmp/eprj_probe/`。早期 KiCad 生成脚本、封装库和中间版工程已删除，可从提交 `9f71995` 取回。
+`07-PCB/tools/`：`gerber_check.py` 从 Gerber、钻孔和飞针网表重建连接，查开路短路，是下单前的验收依据，不查间距；`epru_extract.py`（`EPRU_PATH`/`GEO_OUT`）从 `.epro2` 解压出的 `.epru` 提取铜皮，`drc_local.py`（`GEO_PATH`）对其查间距，报告写到 `/tmp/eprj_probe/`（目录需先建好）。`drc_local.py` 不计内层平面，所以它报的 GND/3V3 断开没有意义。早期 KiCad 生成脚本、封装库和中间版工程已删除，可从提交 `9f71995` 取回。

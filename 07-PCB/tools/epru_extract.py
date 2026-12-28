@@ -9,34 +9,15 @@ GEO_OUT = os.environ.get('GEO_OUT', '/tmp/eprj_probe/geometry.json')
 U = 0.0254  # mil → mm
 
 def load_records():
-    raw = open(EPRU, encoding='utf-8').read()
-    segs = raw.split('|')
-    recs = []  # (header_dict, payload_dict_or_None)
-    i = 0
-    n = len(segs)
-    while i < n:
-        s = segs[i].strip()
-        if s.startswith('{"type"'):
-            h = json.loads(s)
-            # payload: 跳过空段, 下一段若以 {"type" 开头则无 payload
-            j = i + 1
-            payload = None
-            while j < n:
-                t = segs[j].strip()
-                if not t:
-                    j += 1
-                    continue
-                if t.startswith('{"type"'):
-                    break
-                try:
-                    payload = json.loads(t)
-                except Exception:
-                    payload = None
-                break
-            recs.append((h, payload))
-            i = j
-        else:
-            i += 1
+    """每行一条: 头JSON||内容JSON| ; 内容为空 = 已删除. 不能按 | 切分, 字符串值里也会出现 |"""
+    dec, recs = json.JSONDecoder(), []
+    for line in open(EPRU, encoding='utf-8'):
+        line = line.strip()
+        if not line.startswith('{"type"'):
+            continue
+        h, end = dec.raw_decode(line)
+        rest = line[end:].lstrip('|')
+        recs.append((h, dec.raw_decode(rest)[0] if rest else None))
     return recs
 
 def segment_docs(recs):
@@ -57,7 +38,7 @@ def segment_docs(recs):
     return docs
 
 def main():
-    recs = load_records()
+    recs = [(h, p) for h, p in load_records() if p is not None]   # 无内容 = 已删除的记录
     docs = segment_docs(recs)
     pcbs = [(u, rs) for t, u, rs in docs if t == 'PCB']
     fps = {u: rs for t, u, rs in docs if t == 'FOOTPRINT'}
@@ -118,8 +99,8 @@ def main():
                 if c['id'] == p['parentId']:
                     if p.get('key') == 'Designator':
                         c['ref'] = p.get('value')
-                    elif p.get('key') == 'FootprintName':
-                        c['fp'] = p.get('value')
+                    elif p.get('key') == 'Footprint' or (p.get('key') == 'FootprintName' and p.get('value') in fps):
+                        c['fp'] = p.get('value')   # 新版工程用 Footprint, 旧版用 FootprintName
 
     # 封装焊盘 (footprint 帧, mil)
     fp_pads = {}

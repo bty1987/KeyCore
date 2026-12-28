@@ -13,7 +13,8 @@
 - `output/final/`：3c 与 5c 的 EDA 工程文件
 - `output/gerber_3c/`：3c 当时的下单包，仅供查故障
 - `output/`：设计说明、BOM 绑定、打板清单、画线总结、订购图
-- `tools/`：从 EDA 工程文件提取铜皮并本地检查的脚本
+- `tools/gerber_check.py`：**下单前必跑**，从 Gerber 查开路短路：`python3 07-PCB/tools/gerber_check.py <Gerber 目录>`
+- `tools/epru_extract.py`、`tools/drc_local.py`：从 EDA 工程文件提取铜皮并查间距
 
 早期 KiCad 生成脚本、封装库和中间版工程已删除，需要时从 git 历史取回（删除前的提交：`9f71995`）。
 布线过程记录和旧下单清单在 `99-归档/v43b-布线过程/`。
