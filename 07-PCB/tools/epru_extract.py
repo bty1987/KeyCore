@@ -2,9 +2,10 @@
 抽出 PCB 文档的全部铜皮: tracks/vias/pads/placement, 单位 mm, EDA 帧与 epru 相同(y 负值).
 坐标系标定与 07-PCB/output/KeyCore.kicad_pcb 的封装位置比对.
 """
-import json, re, math, sys
+import json, re, math, sys, os
 
-EPRU = '/tmp/eprj_probe/KeyCore-v43b.epru'
+EPRU = os.environ.get('EPRU_PATH', '/tmp/eprj_probe/KeyCore-v43b.epru')
+GEO_OUT = os.environ.get('GEO_OUT', '/tmp/eprj_probe/geometry.json')
 U = 0.0254  # mil → mm
 
 def load_records():
@@ -155,7 +156,7 @@ def main():
 
     out = dict(tracks=tracks, vias=vias, pours=pours, pads=all_pads,
                comps=[dict(ref=c.get('ref'), x=c['x'], y=c['y'], angle=c['angle']) for c in comps if c.get('ref')])
-    json.dump(out, open('/tmp/eprj_probe/geometry.json', 'w'))
+    json.dump(out, open(GEO_OUT, 'w'))
     print(f"tracks={len(tracks)} vias={len(vias)} pads={len(all_pads)} pours={len(pours)} comps={len(comps)}")
     # 网络统计
     from collections import Counter

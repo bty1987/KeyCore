@@ -2,10 +2,10 @@
 输出: drc_report.json  {clearance:[...], connectivity:[...]}
 几何: track=胶囊, via=圆, pad=旋转矩形/圆/长圆. 同 net 免检, 同封装 pad-pad 免检.
 """
-import json, math, sys
+import json, math, sys, os
 from collections import defaultdict
 
-GEO = json.load(open('/tmp/eprj_probe/geometry.json'))
+GEO = json.load(open(os.environ.get('GEO_PATH', '/tmp/eprj_probe/geometry.json')))
 CLEAR = 0.0889          # 3.5mil 全矩阵
 PAD_TOL = 0.05          # 判连通时的容差
 
@@ -97,8 +97,7 @@ def dist_shapes(a, b):
 def build_shapes():
     shapes = []
     for t in TRACKS:
-        if abs(t['w'] - 0.256) < 0.002:
-            continue  # 飞线, 非铜, 不参与 DRC
+        # 该工程无 Ratline 记录, 铜层 LINE 全是真铜 (0.256 线宽过滤是历史 bug, 已删)
         lay = LAYER_MM.get(t['layer'])
         if lay is None:
             continue
@@ -181,7 +180,7 @@ def run_connectivity():
         if p['net']:
             net_pads[p['net']].append(i)
     def real(t):
-        return abs(t['w'] - 0.256) > 0.002
+        return True  # 线宽过滤是历史 bug (0.254/0.2555 真铜被当飞线), 已删
     tr_by_net = defaultdict(list)
     for t in TRACKS:
         if t['net'] and real(t):
