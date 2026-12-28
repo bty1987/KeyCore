@@ -1,7 +1,8 @@
 # 03-固件
 
 > **2026-10-14 更新**：**PCB 已到货**（订单 Y4，5 片全贴）。收板自检固件 **env `bringup`**（src/main.cpp）就绪：PSRAM/Flash 容量与读写、LED1 心跳、9×8 全通道扫描 + 磁铁 ALERT。上电清单见 `06-测试记录/收板上电自检-20261014.md`。
-> P0 单键验证固件（已完成使命，PASS 见 `06-测试记录/P0-验证报告.md`）保留在 env `p0-single-key`（src/p0_single_key.cpp）。
+> **2026-12-28**：这批 PCB 已判定失败（电源与 ADC 开路），`bringup` 留给第二版使用。
+> 单路霍尔固件（单键台架在用，PASS 见 `06-测试记录/P0-验证报告.md`）保留在 env `p0-single-key`（src/p0_single_key.cpp）。
 
 ## 正式固件要点（定稿备忘）
 

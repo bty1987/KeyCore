@@ -1,21 +1,23 @@
 # 07-PCB · PCB 工作目录
 
-> **⚠ 2026-10-08 更新**：KiCad 程序化生成管线（tools/ 下的 emit_v4x 等）为历史方案，**现行流程 = 立创EDA 专业版 + easyeda-agent CLI**（FreeRouting 全局布线）。KiCad 管线退役存档于 git 历史。
+流程：立创EDA 专业版 + easyeda-agent CLI + FreeRouting。
 
-## 现行状态
+## 现状
 
-- **工程**：KeyCore-v43b-3c（立创EDA，4 层 300×192mm）
-- **已下单**：订单 Y4 / SMT2610080582（¥1235.19，5 片全贴，2026-10-13 发货）
-- **Gerber**：`output/gerber_3c/KeyCore-v43b-3c-JLC-Order.zip`（18 文件，唯一有效下单包）
-- **打板清单**：`output/打板清单-KeyCore-v43b-3c-20261008.md`
-- **全程经验**：`output/画线总结-过程与经验-20261008.md`（SOP/踩坑/费用实测）
+- **v43b-3c（订单 Y4，已到货）：失败，不要复投。** GND/3V3 焊盘未接内层平面、ADC 未接多路开关、K53 悬空。
+- **v43b-5c（未打板）**：上述三处在工程数据里已补，尚未导出 Gerber 复核；霍尔位还要随新磁路调整，**不能直接下单**。
+- 第二版在单键台架和 3×3 小样通过后再做。
 
 ## 目录
 
-- `footprints/` — KiCad 封装库（早期 KiCad 管线产物，留作参考）
-- `tools/` — 退役的 KiCad/SES 处理脚本（git 历史有效，本地可删）
-- `output/` — 全部交付物（Gerber/清单/图纸/总结）
+- `output/final/`：3c 与 5c 的 EDA 工程文件
+- `output/gerber_3c/`：3c 当时的下单包，仅供查故障
+- `output/`：设计说明、BOM 绑定、打板清单、画线总结、订购图
+- `tools/`：从 EDA 工程文件提取铜皮并本地检查的脚本
+
+早期 KiCad 生成脚本、封装库和中间版工程已删除，需要时从 git 历史取回（删除前的提交：`9f71995`）。
+布线过程记录和旧下单清单在 `99-归档/v43b-布线过程/`。
 
 ## 坐标权威
 
-**EDA live 霍尔位 = 唯一权威**（CSV v5.2 的 x/y 已过时，仅 w_u 键宽列可用）。孔心=霍尔位（2026-10-07 拍板，+4 预放偏置弃用）。
+EDA 实测霍尔位是唯一权威；`pcb-hall-positions.csv` 只有 `w_u` 键宽列可用。
